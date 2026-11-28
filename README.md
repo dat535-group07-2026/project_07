@@ -10,7 +10,7 @@ The primary focus is on data engineering within a Medallion architecture: robust
 
 ## Current Status
 
-Status as of 17 November 2026 (deadline, including the report: 20 November 2026):
+Status as of 19 November 2026 (deadline, including the report: 30 November 2026):
 
 - **Window: January 2025 – August 2026** (D10), extended from June–October 2025 after the presentation feedback.
 - **Bronze: implemented and tested.** 20 national BTS months (11,730,351 flight rows) and NOAA LCDv2 files for 32 stations, 2025 and 2026 (780,471 rows), ingested, checksummed and catalogued. See [docs/bronze-ingestion.md](docs/bronze-ingestion.md).
@@ -18,7 +18,7 @@ Status as of 17 November 2026 (deadline, including the report: 20 November 2026)
 - **Gold: implemented and tested.** Three tables: `daily_airport`, `airport_hour` and `departure_chain` (D15), plus `scripts/gold_figures.py` for the report figures.
 - **Dev runs (17 November 2026):** 397,146 JFK/LGA departures, 98.9% matched to hourly weather, 325,198 linked to their inbound flight (85.1% of the departures that were not cancelled). Every Silver and Gold check passed.
 - **Automation:** `bronze-to-gold.yml` runs monthly and only re-runs what changed (D15).
-- **Pending:** the first production (`prod`) run of the extended pipeline and its first scheduled run.
+- **Production run (19 November 2026):** GitHub Actions run 44432450156 rebuilt all 20 months in `prod` from the verified Bronze files in 33 minutes; its tables match the dev tables row for row (two daily weather averages differ only in the last floating-point digit). Run 44436929737 right after it rebuilt nothing (2 minutes).
 - **Decisions and evidence:** runtime, windows, time conventions, the airport reference table, the chaining rule and measured data quality are recorded in [docs/decisions.md](docs/decisions.md).
 - **Historical inspection:** An earlier inspection of June 2024 inputs (611,132 flights; 5,465 next-day departures, 84 `2400` departures, 12 elapsed-time discrepancies) guided the design. These figures do not describe the 2025 inputs.
 
@@ -185,7 +185,7 @@ The pipeline executes on the project's dedicated Spark VM environment:
   - `.github/workflows/bronze-ingestion.yml` remains available for manual Bronze-only runs; its own schedule stays paused (D2).
 - **Auditability:** Bronze writes a run manifest and keeps the source catalog. Every Silver and Gold run writes to a new `runs/<run_id>/` folder and reads its output back. Published tables then get a `_READY.json` manifest, and their `current` pointer is moved last. The exceptions are the audit tables and `flights_quarantine`: they are written to the run folder but have no pointer. Reruns add new run folders; nothing is skipped or deleted automatically.
 - **Continuous Integration:** `.github/workflows/ci.yml` runs all unit tests on GitHub-hosted runners for every pull request and every push to `main`. The self-hosted runner is not exposed to pull requests (D7).
-- **Environments:** `--env dev --dev-user <name>` writes to `silver/dev/<name>/` and `gold/dev/<name>/`; `--env prod` writes to `silver/prod/` and `gold/prod/`. Pending: executing the first production run.
+- **Environments:** `--env dev --dev-user <name>` writes to `silver/dev/<name>/` and `gold/dev/<name>/`; `--env prod` writes to `silver/prod/` and `gold/prod/`.
 
 ---
 
